@@ -1,0 +1,3 @@
+input_shp: /home/dumeuri/Documents/dataset/MODCiX_data/MODCiX_T31TCJ-CH_FR.shp
+out_geojson: /home/dumeuri/Documents/dataset/MODCiX_data/MODCiX_T31TCJ-CH_FR_bbox.geojson
+size: 640

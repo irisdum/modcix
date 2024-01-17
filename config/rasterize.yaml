@@ -1,0 +1,4 @@
+bbox_geojson: /home/dumeuri/Documents/dataset/MODCiX_data/MODCiX_T31TCJ-CH_FR_bbox.geojson
+output_dir: /home/dumeuri/Documents/dataset/MODCiX_data/raster/
+size: 640
+path_s2: /home/dumeuri/Documents/dataset/MODCiX_data/
