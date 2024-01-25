@@ -1,4 +1,5 @@
-bbox_geojson: /home/dumeuri/Documents/dataset/MODCiX_data/MODCiX_T31TCJ-CH_FR_bbox.geojson
-output_dir: /home/dumeuri/Documents/dataset/MODCiX_data/raster/
+bbox_geojson: /gpfswork/rech/wfi/ubc65oh/dataset/MOW/T31TCJ/MODCiX_T31TCJ-CH_FR_bbox.geojson
+label_shp: /gpfswork/rech/wfi/ubc65oh/dataset/MOW/MODCiX_T31TCJ-CH_FR.shp
+output_dir: /gpfswork/rech/wfi/ubc65oh/dataset/MOW/T31TCJ/2017/labels
 size: 640
-path_s2: /home/dumeuri/Documents/dataset/MODCiX_data/
+path_s2: /gpfswork/rech/wfi/ubc65oh/dataset/MOW/T31TCJ/2017/Sentinel2_bbox_2017/

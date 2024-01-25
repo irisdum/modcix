@@ -1,4 +1,5 @@
-bbox_geojson: /home/dumeuri/Documents/dataset/MODCiX_data/MODCiX_T31TCJ-CH_FR_bbox.geojson
-output_dir: /home/dumeuri/Documents/dataset/MODCiX_data/raster/
-size: 640
-path_s2: /home/dumeuri/Documents/dataset/MODCiX_data/
+bbox_geojson: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/T30UXV/pastis_t30uxv_clean.geojson
+output_dir: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/T30UXV/raster
+size: 1280
+path_s2: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/T30UXV/2020/Sentinel2_clean_2020
+label_polygons: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/30uxv.geojson 

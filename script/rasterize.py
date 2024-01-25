@@ -1,5 +1,5 @@
 from pathlib import Path
-
+import logging
 import geopandas as gpd
 import hydra
 import rasterio
@@ -8,13 +8,12 @@ import xarray
 from omegaconf import DictConfig
 
 from modcx.utils import create_mc_raster, find_allgeom_in_bbox
-
+my_logger=logging.getLogger(__name__)
 
 @hydra.main(config_path="../config/", config_name="rasterize.yaml")
 def rasterize(config: DictConfig):
-    gdf = gpd.read_file(
-        "/home/dumeuri/Documents/dataset/MODCiX_data/MODCiX_T31TCJ-CH_FR.shp"
-    )
+    gdf = gpd.read_file(config.label_shp)
+    print(gdf)
     bbox_gdf = gpd.read_file(config.bbox_geojson)
     crs = bbox_gdf.estimate_utm_crs()
     bbox_gdf = bbox_gdf.to_crs(crs)
@@ -25,13 +24,13 @@ def rasterize(config: DictConfig):
     # for idx, bbox in enumerate(out):
     i = 0
     for idx, line in bbox_gdf.iterrows():
-        print(f"i {i} idx {idx}")
-        print(line.to_dict().keys())
+        my_logger.debug(f"i {i} idx {idx}")
+        #print(line.to_dict().keys())
         bbox = line["geometry"]
         gpdf = find_allgeom_in_bbox(bbox, gdf)
         if len(gpdf) is not None:
             path_s2 = Path(config.path_s2).joinpath(f"openEO_{idx}_clip.nc")
-            print(path_s2)
+            #print(path_s2)
             if path_s2.exists():
                 try:
                     ds = xarray.open_dataset(path_s2, engine="netcdf4")
@@ -39,6 +38,7 @@ def rasterize(config: DictConfig):
                     geom = shapely.geometry.box(*ds.rio.bounds())
                     assert geom.intersects(bbox), f"Wrong match {bbox} {idx}"
                     if out is not None:
+                        print(f"save : {idx} at {config.output_dir}")
                         with rasterio.open(
                             Path(config.output_dir).joinpath(
                                 f"label_{idx}.tif"
@@ -53,10 +53,13 @@ def rasterize(config: DictConfig):
                             transform=transform,
                         ) as dst:
                             dst.write(out)
+                        print(f"save : {idx} at {config.output_dir}")
                     else:
                         print(f"No label found at bbox {idx}")
                 except OSError:
                     print(f"Unable to open {path_s2}")
+            else:
+                print(f"Unable to find {path_s2}")
         else:
             print(f"No geometry for {idx}")
         i += 1
