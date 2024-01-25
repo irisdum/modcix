@@ -1,0 +1,7 @@
+raster_dir: /
+geojson_file: geojson_file
+s2_dir_y1: out_path
+s2_dir_y2: out_path
+s1_dir_y2: out_path
+s1_dir_y1: out_path
+out_path: out_path
