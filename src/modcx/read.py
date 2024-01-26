@@ -40,6 +40,7 @@ def open_netcdf_pastis(
     geometry,
     load_variable: list,
     mod: Literal["s2", "s1"] = "s1",
+    max_cc: float = 0.3,
 ):
     try:
         with rioxarray.open_rasterio(
@@ -50,7 +51,7 @@ def open_netcdf_pastis(
             decode_times=True,
         ) as dataset:
             my_logger.debug(f"Dataset load {load_variable}")
-            dataset = dataset[load_variable]
+            # dataset = dataset[load_variable]
             my_logger.debug(dataset["t"])
             time = torch.Tensor(
                 [compute_delta(t, REF_DATE) for t in dataset["t"].values]
@@ -58,8 +59,19 @@ def open_netcdf_pastis(
             if geometry is not None:
                 dataset = dataset.rio.clip([geometry])
             if mod == "s2":
+                max_pix_cc = dataset.sizes["x"] * dataset.sizes["y"] * max_cc
+                ccp = dataset[["CLM"]].sum(dim=["x", "y"])
+                ccp = ccp.compute()
+                dataset = dataset.sel(
+                    t=ccp.where(ccp["CLM"] < max_pix_cc, drop=True)["t"]
+                )  # remove cloudy patch
+                dataset = dataset.sel(
+                    t=dataset.where(dataset["SCL"] != 0)["t"]
+                )  # remove no data
+                dataset = dataset[load_variable]
                 sits = torch.Tensor(dataset.astype("int16").to_array().values)
             else:
+                dataset = dataset[load_variable]
                 sits = torch.Tensor(dataset.to_array().values)
             return OneMod(sits=sits, doy=time)
     except (rasterio.errors.RasterioIOError, ValueError) as err:

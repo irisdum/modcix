@@ -4,7 +4,6 @@ import geopandas as gpd
 import pandas as pd
 
 from modcx.constant.change_detection import (
-    ALL_SEQ_COL,
     CST_UNKNOW,
     D_RENAME_CLASS,
     DICT_CLASSE_OSO,
@@ -31,9 +30,15 @@ def open_sequence_rgp(paths: list):
 def filter_df_sequence(
     df: pd.DataFrame, year1: str = "2019", year2: str = "2020"
 ):
-    remove_col = ALL_SEQ_COL
-    remove_col.remove(str(f"id{year1}"))
-    remove_col.remove(f"id{year2}")
+    remove_col = []
+    for elem in df.columns.to_list():
+        if (
+            ("id2" in elem)
+            and (elem != f"id{year1}")
+            and (elem != f"id{year2}")
+        ):
+            remove_col += [elem]
+    print(f"Wr remove {remove_col}")
     df = df[df.columns.drop(remove_col)]
     df = df[df[f"id{year1}"] != "abs"]
     df = df[df[f"id{year2}"] != "abs"]
