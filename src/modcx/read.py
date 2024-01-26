@@ -8,7 +8,7 @@ from openeo_mmdc.dataset.dataclass import ItemTensorMMDC, OneMod
 from pastis_eo.constant import REF_DATE, S1_BANDS, S2_BANDS
 from pastis_eo.time import compute_delta
 from rioxarray import rioxarray
-
+from modcx.utils import spatial_split_sits
 my_logger = logging.getLogger(__name__)
 
 
@@ -18,21 +18,22 @@ def prepare_input_one_year(s2_path, s1_path, geometry) -> ItemTensorMMDC:
             s2_path, geometry=geometry, load_variable=S2_BANDS
         )
     else:
-        s2_item = None
+        s2_item = [None]*4
     if s1_path is not None:
         s1_item = open_netcdf_pastis(
             s1_path, geometry=geometry, load_variable=S1_BANDS
         )
     else:
-        s1_item = None
-    return ItemTensorMMDC(s2=s2_item, s1_asc=s1_item)
+        s1_item = [None]*4
+    return [ItemTensorMMDC(s2=s2_item[i], s1_asc=s1_item[i]) for i in range(len(s2_item))]
 
 
-def open_raster(raster_path):
+def open_raster(raster_path,split_value:int=64):
     with rasterio.open(raster_path) as file:
         array_raster = file.read().astype("int16")
         raster = torch.Tensor(array_raster).to(torch.int16)  # bands,h,w
-    return raster
+    tuple_raster=spatial_split_sits(raster,crop_size=split_value)
+    return tuple_raster
 
 
 def open_netcdf_pastis(
@@ -41,6 +42,8 @@ def open_netcdf_pastis(
     load_variable: list,
     mod: Literal["s2", "s1"] = "s1",
     max_cc: float = 0.3,
+    split_value:int=64,
+
 ):
     try:
         with rioxarray.open_rasterio(
@@ -73,7 +76,9 @@ def open_netcdf_pastis(
             else:
                 dataset = dataset[load_variable]
                 sits = torch.Tensor(dataset.to_array().values)
-            return OneMod(sits=sits, doy=time)
+            assert sits.shape[-1]%split_value==0
+            tuple_sits=spatial_split_sits(sits,crop_size=split_value)
+            return [OneMod(sits=tuple_sits[i], doy=time) for i in range(len(tuple_sits))]
     except (rasterio.errors.RasterioIOError, ValueError) as err:
         my_logger.debug(f"error {err}")
         return None

@@ -3,19 +3,26 @@ from pathlib import Path
 import geopandas as gpd
 import hydra
 import torch
-
+import logging
 from modcx.dataclass import CDInput
 from modcx.read import open_raster, prepare_input_one_year
+my_logger=logging.getLogger(__name__)
 
-
-@hydra.main(config_path="../../config/", config_name="convert2tensor.yaml")
+@hydra.main(config_path="../config/", config_name="convert2tensor.yaml")
 def main(config):
     assert Path(config.raster_dir).exists()
     gdf = gpd.read_file(config.geojson_file)
-    suffix = ""
+    
     for id_oe, line in gdf.iterrows():
+        geom_row = gpd.GeoSeries(line["geometry"], crs=gdf.crs)
+        utm_crs = geom_row.estimate_utm_crs()
+        my_logger.debug(f"estimated crs is {utm_crs}")
+        geom_row = geom_row.to_crs(utm_crs)
+        print(geom_row)
+        print(id_oe)
         raster_path = Path(config.raster_dir).joinpath(f"label_{id_oe}.tif")
         assert raster_path.exists()
+        suffix = ""
         if config.load_s2:
             suffix += "s2"
             s2_path_y1 = Path(config.s2_dir_y1).joinpath(f"openEO_{id_oe}.nc")
@@ -34,22 +41,25 @@ def main(config):
         else:
             s1_path_y1 = None
             s1_path_y2 = None
+        print(f"path {s2_path_y1} \n {line} ")
         out_y1 = prepare_input_one_year(
-            s2_path=s2_path_y1, s1_path=s1_path_y1, geometry=line["geometry"]
+            s2_path=s2_path_y1, s1_path=s1_path_y1, geometry=geom_row.iloc[0]
         )
         out_y2 = prepare_input_one_year(
-            s2_path=s2_path_y2, s1_path=s1_path_y2, geometry=line["geometry"]
+            s2_path=s2_path_y2, s1_path=s1_path_y2, geometry=geom_row.iloc[0]
         )
         raster = open_raster(raster_path=raster_path)
-        item_cd = CDInput(year1=out_y1, year2=out_y2, raster=raster)
+        
         if (out_y1 is not None) and (out_y2 is not None):
-            torch.save(
-                item_cd,
-                Path(config.out_path).joinpath(f"tensor_{suffix}_{id_oe}.pt"),
-            )
-            print(f"Save tensor_{suffix}_{id_oe}.pt ")
-        else:
-            print(f"Unable to save tensor_{suffix}_{id_oe}.pt ")
+            for i in range(len(out_y1)):
+                item_cd = CDInput(year1=out_y1[i], year2=out_y2[i], raster=raster[i])
+                torch.save(
+                    item_cd,
+                    Path(config.out_path).joinpath(f"tensor_{suffix}_idoe_{id_oe}_{i}.pt"),
+                )
+                print(f"Save tensor_{suffix}_idoe_{id_oe}_{i}.pt")
+            else:
+                print(f"Unable to save tensor_{suffix}_{id_oe}.pt ")
 
 
 if __name__ == "__main__":

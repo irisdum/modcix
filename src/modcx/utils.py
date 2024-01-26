@@ -123,3 +123,6 @@ def create_mc_raster(
         print(f"bounds {ds.rio.bounds()} {bbox.bounds}")
         return None, None
     return raster_array, transform
+
+def spatial_split_sits(sits,crop_size=64):
+    return sits[...,:crop_size,:crop_size],sits[...,crop_size:,:crop_size],sits[...,crop_size:,crop_size:],sits[...,:crop_size,crop_size:]

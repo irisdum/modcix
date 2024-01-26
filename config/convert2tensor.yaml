@@ -1,7 +1,9 @@
-raster_dir: /
-geojson_file: geojson_file
-s2_dir_y1: out_path
-s2_dir_y2: out_path
-s1_dir_y2: out_path
-s1_dir_y1: out_path
-out_path: out_path
+raster_dir: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/T30UXV/raster
+geojson_file: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/pastis_T30UXV_clean.geojson 
+s2_dir_y1: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/T30UXV/2019/Sentinel2_clean_2019
+s2_dir_y2: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/T30UXV/2020/Sentinel2_clean_2020
+s1_dir_y2: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/T30UXV/2020/Sentinel1_ASCENDING_clean_2020
+s1_dir_y1: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/T30UXV/2019/Sentinel1_ASCENDING_clean_2019
+out_path: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/PASTIS_PT/T30UXV
+load_s1: false
+load_s2: true
