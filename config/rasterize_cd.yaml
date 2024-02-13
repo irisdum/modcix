@@ -1,5 +1,6 @@
-bbox_geojson: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/T30UXV/pastis_t30uxv_clean.geojson
-output_dir: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/T30UXV/raster
+bbox_geojson: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/${s2_tile}/pastis_32ULU_clean.geojson
+output_dir: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/${s2_tile}/raster
 size: 1280
-path_s2: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/T30UXV/2020/Sentinel2_clean_2020
-label_polygons: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/30uxv.geojson 
+path_s2: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/${s2_tile}/2020/Sentinel2_clean_2020
+label_polygons: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/32ulu_corrected.geojson
+s2_tile: T32ULU

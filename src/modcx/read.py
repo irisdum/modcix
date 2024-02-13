@@ -15,18 +15,20 @@ my_logger = logging.getLogger(__name__)
 def prepare_input_one_year(s2_path, s1_path, geometry) -> ItemTensorMMDC:
     if s2_path is not None:
         s2_item = open_netcdf_pastis(
-            s2_path, geometry=geometry, load_variable=S2_BANDS
+            s2_path, geometry=geometry, load_variable=S2_BANDS,mod="s2"
         )
     else:
         s2_item = [None]*4
     if s1_path is not None:
         s1_item = open_netcdf_pastis(
-            s1_path, geometry=geometry, load_variable=S1_BANDS
+            s1_path, geometry=geometry, load_variable=S1_BANDS,mod="s1"
         )
     else:
         s1_item = [None]*4
-    return [ItemTensorMMDC(s2=s2_item[i], s1_asc=s1_item[i]) for i in range(len(s2_item))]
-
+    if (s2_item is not None) and (s1_item is not None):
+        return [ItemTensorMMDC(s2=s2_item[i], s1_asc=s1_item[i]) for i in range(len(s2_item))]
+    else:
+        return None
 
 def open_raster(raster_path,split_value:int=64):
     with rasterio.open(raster_path) as file:
@@ -56,9 +58,6 @@ def open_netcdf_pastis(
             my_logger.debug(f"Dataset load {load_variable}")
             # dataset = dataset[load_variable]
             my_logger.debug(dataset["t"])
-            time = torch.Tensor(
-                [compute_delta(t, REF_DATE) for t in dataset["t"].values]
-            )
             if geometry is not None:
                 dataset = dataset.rio.clip([geometry])
             if mod == "s2":
@@ -69,7 +68,7 @@ def open_netcdf_pastis(
                     t=ccp.where(ccp["CLM"] < max_pix_cc, drop=True)["t"]
                 )  # remove cloudy patch
                 dataset = dataset.sel(
-                    t=dataset.where(dataset["SCL"] != 0)["t"]
+                    t=dataset.where(dataset["SCL"] != 0,drop=True)["t"]
                 )  # remove no data
                 dataset = dataset[load_variable]
                 sits = torch.Tensor(dataset.astype("int16").to_array().values)
@@ -77,8 +76,11 @@ def open_netcdf_pastis(
                 dataset = dataset[load_variable]
                 sits = torch.Tensor(dataset.to_array().values)
             assert sits.shape[-1]%split_value==0
+            time = torch.Tensor(
+                [compute_delta(t, REF_DATE) for t in dataset["t"].values]
+            )
             tuple_sits=spatial_split_sits(sits,crop_size=split_value)
             return [OneMod(sits=tuple_sits[i], doy=time) for i in range(len(tuple_sits))]
-    except (rasterio.errors.RasterioIOError, ValueError) as err:
-        my_logger.debug(f"error {err}")
+    except:
+        my_logger.debug(f"error")
         return None

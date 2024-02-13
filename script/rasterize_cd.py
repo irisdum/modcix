@@ -22,6 +22,7 @@ def rasterize(config: DictConfig):
     # out=remove_intersected_bbox(new_gdf)
     # for idx, bbox in enumerate(out):
     i = 0
+    Path(config.output_dir).mkdir(exist_ok=True)
     for idx, line in bbox_gdf.iterrows():
         print(f"i {i} idx {idx}")
         print(line.to_dict().keys())
@@ -36,6 +37,7 @@ def rasterize(config: DictConfig):
                     out, transform = create_mc_raster(gpdf, ds=ds, bbox=bbox,opt="cd")
                     geom = shapely.geometry.box(*ds.rio.bounds())
                     assert geom.intersects(bbox), f"Wrong match {bbox} {idx}"
+                    
                     if out is not None:
                         with rasterio.open(
                             Path(config.output_dir).joinpath(
@@ -51,10 +53,13 @@ def rasterize(config: DictConfig):
                             transform=transform,
                         ) as dst:
                             dst.write(out)
+                        print(f"Saved at {config.output_dir}")
                     else:
                         print(f"No label found at bbox {idx}")
-                except OSError:
+                except RuntimeError:
                     print(f"Unable to open {path_s2}")
+            else:
+                print(f"No path found {path_s2.exist()}")
         else:
             print(f"No geometry for {idx}")
         i += 1
