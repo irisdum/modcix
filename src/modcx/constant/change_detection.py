@@ -34,7 +34,7 @@ L_GPKG_31TFM = [
 ]
 L_GPKG_31TFJ = [
     f"/home/dumeuri/Documents/dataset/change_detection/d{dep}.gpkg"
-    for dep in ("04", "30", "13", "26")
+    for dep in ("04", "30", "13", "26", "84")
 ]
 DICT_S2_DEP = {
     "30uxv": L_GPKG_30UXV,
@@ -66,6 +66,8 @@ D_RENAME_CLASS = {
     "BTH": 6,
     "BDH": 6,
     "ORH": 6,
+    "orge": 6,
+    "ble": 6,
     "TTH": 6,
     "ORP": 6,
     "PPR": 7,
@@ -87,4 +89,6 @@ D_RENAME_CLASS = {
     "PTR": 13,
     "LUZ": 13,
     "PPH": 13,
+    "pp": 13,
+    "pt": 13,
 }
