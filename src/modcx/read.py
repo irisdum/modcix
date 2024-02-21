@@ -4,25 +4,36 @@ from typing import Literal
 
 import rasterio
 import torch
+from einops import repeat
 from openeo_mmdc.dataset.dataclass import ItemTensorMMDC, OneMod
 from pastis_eo.constant import REF_DATE, S1_BANDS, S2_BANDS
 from pastis_eo.time import compute_delta
 from rioxarray import rioxarray
 from modcx.utils import spatial_split_sits
+from modcx.dataclass import PrestoOneMod
+from pyproj import Transformer
 my_logger = logging.getLogger(__name__)
 
 
-def prepare_input_one_year(s2_path, s1_path, geometry) -> ItemTensorMMDC:
+def prepare_input_one_year(s2_path, s1_path, geometry,monthly:bool=False) -> ItemTensorMMDC:
     if s2_path is not None:
-        s2_item = open_netcdf_pastis(
+        if not monthly:
+            s2_item = open_netcdf_pastis(
+                s2_path, geometry=geometry, load_variable=S2_BANDS,mod="s2"
+            )
+        else:
+            s2_item =open_netcdf_pastis_month(
             s2_path, geometry=geometry, load_variable=S2_BANDS,mod="s2"
         )
     else:
         s2_item = [None]*4
     if s1_path is not None:
-        s1_item = open_netcdf_pastis(
-            s1_path, geometry=geometry, load_variable=S1_BANDS,mod="s1"
-        )
+        if not monthly:
+            s1_item = open_netcdf_pastis(
+                s1_path, geometry=geometry, load_variable=S1_BANDS,mod="s1"
+            )
+        else:
+            raise NotImplementedError
     else:
         s1_item = [None]*4
     if (s2_item is not None) and (s1_item is not None):
@@ -83,4 +94,51 @@ def open_netcdf_pastis(
             return [OneMod(sits=tuple_sits[i], doy=time) for i in range(len(tuple_sits))]
     except:
         my_logger.debug(f"error")
+        return None
+
+def open_netcdf_pastis_month(
+    path_netcdf: str | Path,
+    geometry,
+    load_variable=None,
+    mod: Literal["s2", "s1"] = "s2",
+    max_cc: None | float = 1,
+    split_value:int=64,
+) -> list[PrestoOneMod]:
+    try:
+        with rioxarray.open_rasterio(
+            path_netcdf,
+            chunks="auto",
+            parallel=False,
+            mask_and_scale=False,
+            decode_times=True,
+        ) as dataset:
+            # my_logger.info(f"path {path_netcdf} \n geo {geometry}")
+            # my_logger.info(f"indic {geometry.geometry.crs}")
+            if geometry is not None:
+                dataset = dataset.rio.clip([geometry])
+            if mod == "s2":
+                dataset = dataset.where(dataset["CLM"] != 1)
+                my_logger.debug(dataset)
+                dataset = dataset.resample(t="1M").median(
+                dim="t"
+                ) 
+                dataset = dataset[load_variable]
+                sits = torch.Tensor(dataset.astype("int16").to_array().values)
+                time = [compute_delta(t, REF_DATE) for t in dataset["t"].values]
+                transformer_latlon = Transformer.from_crs(
+                dataset.crs.crs_wkt, "EPSG:4326", always_xy=True
+                )
+                lon, lat = transformer_latlon.transform(dataset.x, dataset.y)
+                #print(lon.shape)
+                lat=repeat(lat[:,None], 'h w -> h (repeat w)', repeat=lon.shape[0])
+                lon=repeat(lon[:,None], 'h w -> (repeat h)  w', repeat=lat.shape[0])
+                tuple_sits=spatial_split_sits(sits,crop_size=split_value)
+                tuple_lat=spatial_split_sits(lat,crop_size=split_value)
+                tuple_lon=spatial_split_sits(lon,crop_size=split_value)
+                return [PrestoOneMod(sits=tuple_sits[i], doy=time,lat=tuple_lat[i],lon=tuple_lon[i]) for i in range(len(tuple_sits))]
+                
+            else:
+                raise NotImplementedError
+    except (rasterio.errors.RasterioIOError, ValueError) as err:
+        my_logger.debug(f"error {err}")
         return None

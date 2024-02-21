@@ -125,4 +125,9 @@ def create_mc_raster(
     return raster_array, transform
 
 def spatial_split_sits(sits,crop_size=64):
-    return sits[...,:crop_size,:crop_size],sits[...,crop_size:,:crop_size],sits[...,crop_size:,crop_size:],sits[...,:crop_size,crop_size:]
+    if len(sits.shape)>2:
+        return sits[...,:crop_size,:crop_size],sits[...,crop_size:,:crop_size],sits[...,crop_size:,crop_size:],sits[...,:crop_size,crop_size:]
+    elif len(sits.shape)==2:
+        return sits[:crop_size,:crop_size],sits[crop_size:,:crop_size],sits[crop_size:,crop_size:],sits[:crop_size,crop_size:]
+    else:
+        assert False,f"Unable to split tensor of shape {sits.shape}"
