@@ -1,22 +1,25 @@
+import logging
 from pathlib import Path
 
 import geopandas as gpd
 import hydra
-import dask
+import rasterio
 import torch
-import logging
+
 from modcx.dataclass import CDInput
 from modcx.read import open_raster, prepare_input_one_year
-my_logger=logging.getLogger(__name__)
 
-def for_loop(id_oe,line,config,gdf,monthly:bool=False):
+my_logger = logging.getLogger(__name__)
+
+
+def for_loop(id_oe, line, config, gdf, monthly: bool = False):
     geom_row = gpd.GeoSeries(line["geometry"], crs=gdf.crs)
     utm_crs = geom_row.estimate_utm_crs()
     my_logger.debug(f"estimated crs is {utm_crs}")
     geom_row = geom_row.to_crs(utm_crs)
     print(geom_row)
     print(id_oe)
-    Path(config.out_path).mkdir(exist_ok=True,parents=True)
+    Path(config.out_path).mkdir(exist_ok=True, parents=True)
     raster_path = Path(config.raster_dir).joinpath(f"label_{id_oe}.tif")
     if not raster_path.exists():
         return ""
@@ -41,40 +44,54 @@ def for_loop(id_oe,line,config,gdf,monthly:bool=False):
         s1_path_y2 = None
     print(f"path {s2_path_y1} \n {line} ")
     out_y1 = prepare_input_one_year(
-        s2_path=s2_path_y1, s1_path=s1_path_y1, geometry=geom_row.iloc[0],monthly=monthly
+        s2_path=s2_path_y1,
+        s1_path=s1_path_y1,
+        geometry=geom_row.iloc[0],
+        monthly=monthly,
     )
     out_y2 = prepare_input_one_year(
-        s2_path=s2_path_y2, s1_path=s1_path_y2, geometry=geom_row.iloc[0],monthly=monthly
+        s2_path=s2_path_y2,
+        s1_path=s1_path_y2,
+        geometry=geom_row.iloc[0],
+        monthly=monthly,
     )
     try:
         raster = open_raster(raster_path=raster_path)
-    except:
-        print(f"Issue raster {raster_path}")
-        raster=None
+    except (rasterio.errors.RasterioIOError, ValueError) as err:
+        print(f"Issue raster {raster_path}, {err}")
+        raster = None
     if (out_y1 is not None) and (out_y2 is not None) and (raster is not None):
         print(f"len {len(out_y1)}")
         for i in range(len(out_y1)):
-            item_cd = CDInput(year1=out_y1[i], year2=out_y2[i], raster=raster[i])
-            pastis_id=line["ID_PATCH"]
+            item_cd = CDInput(
+                year1=out_y1[i], year2=out_y2[i], raster=raster[i]
+            )
+            pastis_id = line["ID_PATCH"]
             torch.save(
                 item_cd,
-                Path(config.out_path).joinpath(f"tensor_{suffix}_{pastis_id}_idoe_{id_oe}_{i}.pt"),
+                Path(config.out_path).joinpath(
+                    f"tensor_{suffix}_{pastis_id}_idoe_{id_oe}_{i}.pt"
+                ),
             )
             print(f"Save tensor_{suffix}_idoe_{id_oe}_{i}.pt")
         return f"tensor_{suffix}_idoe_{id_oe}_{i}.pt"
     else:
         print(f"Unable to save tensor_{suffix}_{id_oe}.pt ")
         return ""
-    
+
 
 @hydra.main(config_path="../config/", config_name="convert2tensor.yaml")
 def main(config):
     assert Path(config.raster_dir).exists()
     gdf = gpd.read_file(config.geojson_file)
-    l_saved=[]
+    l_saved = []
     for id_oe, line in gdf.iterrows():
-        l_saved+= [for_loop(id_oe,line,config,gdf,monthly=config.monthly)] #[dask.delayed(for_loop)(id_oe,line,config,gdf)]
-    #dask.compute(*l_saved)
+        l_saved += [
+            for_loop(id_oe, line, config, gdf, monthly=config.monthly)
+        ]  # [dask.delayed(for_loop)(id_oe,line,config,gdf)]
+    # dask.compute(*l_saved)
     print(l_saved)
+
+
 if __name__ == "__main__":
     main()
