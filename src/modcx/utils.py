@@ -1,14 +1,17 @@
+from typing import Literal
+
 import geopandas
 import numpy as np
 import shapely
 import xarray
 from rasterio.features import geometry_mask
 from shapely import Polygon
-from typing import Literal
+
 FEATURES = ["Mow_1", "Mow_2", "Mow_3", "Mow_4"]
 CST_NONE = 2**16 - 1
 REF_DATE = np.datetime64("2014-03-03", "D")
-FEATURES_CD=['oso_2019','oso_2020','change']
+FEATURES_CD = ["oso_2019", "oso_2020", "change"]
+
 
 def convert_polygon_bbox(
     geom: shapely.geometry.polygon.Polygon, size: int = 1280
@@ -47,13 +50,14 @@ def collect_features_mow(line) -> list:
             mows += [CST_NONE, CST_NONE]
     return mows
 
-def collect_features_cd(line)->list:
+
+def collect_features_cd(line) -> list:
     return [int(line[feat]) for feat in FEATURES_CD]
-        
+
 
 def remove_intersected_bbox(gpdf: geopandas.GeoDataFrame) -> list:
     non_intersect_geom = []
-    #print(gpdf)
+    # print(gpdf)
     for current_geom in gpdf:
         # current_geom=line['geometries']
         intersecting = any(
@@ -80,41 +84,41 @@ def create_mc_raster(
     ds: xarray.core.dataset.Dataset,
     bbox,
     out_path: str = "out.tif",
-    opt:Literal["mow","cd"]="mow"
+    opt: Literal["mow", "cd"] = "mow",
 ):  # all lines that shows geometry that are relevant for the raster bbox
-    if opt=="mow":
+    if opt == "mow":
         n_channels = len(FEATURES) * 2  # 2 dates per meadow dates
     else:
-        n_channels=len(FEATURES_CD)
-    #print(ds.crs)
+        n_channels = len(FEATURES_CD)
+    # print(ds.crs)
     transform = ds.rio.transform()
     res_x, res_y = ds.rio.resolution()
     raster_array = np.zeros(
         (n_channels, ds.rio.shape[0], ds.rio.shape[1]), dtype="uint16"
     )
-    #print(raster_array.shape)
+    # print(raster_array.shape)
     # print(f"bounds {ds.rio.bounds()}")
     # minx, miny, maxx, maxy = bbox.bounds
     # transform = rasterio.transform.from_bounds(minx, miny, maxx, maxy, len(x),len(y))  # from_origin(minx, maxy, resolution, resolution)
     for idx, line in gdf.iterrows():
         # print(type(line))
         # print(line["Mow_1"])
-        #print(f"Multigeom {idx}")
-        if opt=="mow":
+        # print(f"Multigeom {idx}")
+        if opt == "mow":
             feats = collect_features_mow(line)  # list
         else:
-            feats=collect_features_cd(line)
+            feats = collect_features_cd(line)
         intersected_geom = shapely.intersection(line["geometry"], bbox)
         # print(type(intersected_geom))
-        #print(intersected_geom.area)
+        # print(intersected_geom.area)
         mask = geometry_mask(
             [intersected_geom],
             out_shape=(ds.rio.shape[0], ds.rio.shape[1]),
             transform=transform,
             invert=True,
         )
-        #print(f"mask {np.sum(mask)}")
-        #print(f"feat {feats}")
+        # print(f"mask {np.sum(mask)}")
+        # print(f"feat {feats}")
         for idx, feat in enumerate(feats):
             raster_array[idx, ...] = (
                 raster_array[idx, ...] + mask.astype("uint16") * feat
@@ -124,10 +128,21 @@ def create_mc_raster(
         return None, None
     return raster_array, transform
 
-def spatial_split_sits(sits,crop_size=64):
-    if len(sits.shape)>2:
-        return sits[...,:crop_size,:crop_size],sits[...,crop_size:,:crop_size],sits[...,crop_size:,crop_size:],sits[...,:crop_size,crop_size:]
-    elif len(sits.shape)==2:
-        return sits[:crop_size,:crop_size],sits[crop_size:,:crop_size],sits[crop_size:,crop_size:],sits[:crop_size,crop_size:]
+
+def spatial_split_sits(sits, crop_size=64):
+    if len(sits.shape) > 2:
+        return (
+            sits[..., :crop_size, :crop_size],
+            sits[..., crop_size:, :crop_size],
+            sits[..., crop_size:, crop_size:],
+            sits[..., :crop_size, crop_size:],
+        )
+    elif len(sits.shape) == 2:
+        return (
+            sits[:crop_size, :crop_size],
+            sits[crop_size:, :crop_size],
+            sits[crop_size:, crop_size:],
+            sits[:crop_size, crop_size:],
+        )
     else:
-        assert False,f"Unable to split tensor of shape {sits.shape}"
+        assert False, f"Unable to split tensor of shape {sits.shape}"
