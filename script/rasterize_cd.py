@@ -34,10 +34,12 @@ def rasterize(config: DictConfig):
             if path_s2.exists():
                 try:
                     ds = xarray.open_dataset(path_s2, engine="netcdf4")
-                    out, transform = create_mc_raster(gpdf, ds=ds, bbox=bbox,opt="cd")
+                    out, transform = create_mc_raster(
+                        gpdf, ds=ds, bbox=bbox, opt="cd"
+                    )
                     geom = shapely.geometry.box(*ds.rio.bounds())
                     assert geom.intersects(bbox), f"Wrong match {bbox} {idx}"
-                    
+
                     if out is not None:
                         with rasterio.open(
                             Path(config.output_dir).joinpath(
