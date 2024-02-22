@@ -173,25 +173,15 @@ def open_netcdf_pastis_month(
                                                           "EPSG:4326",
                                                           always_xy=True)
                 lon, lat = transformer_latlon.transform(dataset.x, dataset.y)
-                # print(lon.shape)
-                lat = repeat(lat[:, None],
-                             "h w -> h (repeat w)",
-                             repeat=lon.shape[0])
-                lon = repeat(lon[:, None],
-                             "h w -> (repeat h)  w",
-                             repeat=lat.shape[0])
-                tuple_sits = spatial_split_sits(sits, crop_size=split_value)
-                tuple_lat = spatial_split_sits(lat, crop_size=split_value)
-                tuple_lon = spatial_split_sits(lon, crop_size=split_value)
-                return [
-                    PrestoOneMod(
-                        sits=tuple_sits[i],
-                        doy=time,
-                        lat=tuple_lat[i],
-                        lon=tuple_lon[i],
-                    ) for i in range(len(tuple_sits))
-                ]
-
+                #print(lon.shape)
+                lat=torch.Tensor(repeat(lat[:,None], 'h w -> h (repeat w)', repeat=lon.shape[0]))
+                lon=torch.Tensor(repeat(lon[None,:], 'h w -> (repeat h)  w', repeat=lat.shape[0]))
+                #print(lat.shape,lon.shape)
+                latlons=torch.stack([lat,lon],dim=0)
+                tuple_latlons=spatial_split_sits(latlons,crop_size=split_value)
+                tuple_sits=spatial_split_sits(sits,crop_size=split_value)
+                return [PrestoOneMod(sits=tuple_sits[i], doy=time,latlons=tuple_latlons[i]) for i in range(len(tuple_sits))]
+                
             else:
                 raise NotImplementedError
     except (rasterio.errors.RasterioIOError, ValueError) as err:

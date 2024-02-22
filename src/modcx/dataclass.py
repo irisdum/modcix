@@ -12,6 +12,7 @@ class PrestoOneMod:
     doy: Tensor
     latlons: Tensor
     mask: MaskMod = MaskMod()
+    latlons: Tensor|None=None
     true_doy: None | Tensor = None
 
     def apply_padding(self, max_len: int, allow_padd=True):

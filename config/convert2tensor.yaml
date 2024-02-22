@@ -1,5 +1,4 @@
 s2_tile: T32ULU
-
 path_dir: /home/ad/dumeuri/DeepChange/PASTIS_CD/PASTIS_CD
 raster_dir: ${path_dir}/${s2_tile}/raster
 geojson_file: ${path_dir}/pastis_${s2_tile}_clean.geojson
@@ -9,6 +8,6 @@ s1_dir_y2: ${path_dir}/${s2_tile}/2020/Sentinel1_ASCENDING_clean_2020
 s1_dir_y1: ${path_dir}/${s2_tile}/2019/Sentinel1_ASCENDING_clean_2019
 out_path: ${path_dir}/PASTIS_PT_MASK_S1S2/${s2_tile}
 
-load_s1: true
+load_s1: false
 load_s2: true
 monthly: false

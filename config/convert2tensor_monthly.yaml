@@ -1,0 +1,11 @@
+s2_tile: T32ULU
+raster_dir: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/${s2_tile}/raster
+geojson_file: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/pastis_${s2_tile}_clean.geojson 
+s2_dir_y1: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/${s2_tile}/2019/Sentinel2_clean_2019
+s2_dir_y2: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/${s2_tile}/2020/Sentinel2_clean_2020
+s1_dir_y2: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/${s2_tile}/2020/Sentinel1_ASCENDING_clean_2020
+s1_dir_y1: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/${s2_tile}/2019/Sentinel1_ASCENDING_clean_2019
+out_path: /gpfswork/rech/wfi/ubc65oh/dataset/PASTIS_CD/PASTIS_PT_MONTH/${s2_tile}
+load_s1: false
+load_s2: true
+monthly: true
