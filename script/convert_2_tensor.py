@@ -1,15 +1,17 @@
+import logging
 from pathlib import Path
 
 import geopandas as gpd
 import hydra
-import dask
 import torch
-import logging
+
 from modcx.dataclass import CDInput
 from modcx.read import open_raster, prepare_input_one_year
-my_logger=logging.getLogger(__name__)
 
-def for_loop(id_oe,line,config,gdf):
+my_logger = logging.getLogger(__name__)
+
+
+def for_loop(id_oe, line, config, gdf):
     geom_row = gpd.GeoSeries(line["geometry"], crs=gdf.crs)
     utm_crs = geom_row.estimate_utm_crs()
     my_logger.debug(f"estimated crs is {utm_crs}")
@@ -48,33 +50,42 @@ def for_loop(id_oe,line,config,gdf):
     )
     try:
         raster = open_raster(raster_path=raster_path)
-    except:
+
+    except ValueError:
         print(f"Issue raster {raster_path}")
-        raster=None
+        raster = None
     if (out_y1 is not None) and (out_y2 is not None) and (raster is not None):
         print(f"len {len(out_y1)}")
         for i in range(len(out_y1)):
-            item_cd = CDInput(year1=out_y1[i], year2=out_y2[i], raster=raster[i])
-            pastis_id=line["ID_PATCH"]
+            item_cd = CDInput(
+                year1=out_y1[i], year2=out_y2[i], raster=raster[i]
+            )
+            pastis_id = line["ID_PATCH"]
             torch.save(
                 item_cd,
-                Path(config.out_path).joinpath(f"tensor_{suffix}_{pastis_id}_idoe_{id_oe}_{i}.pt"),
+                Path(config.out_path).joinpath(
+                    f"tensor_{suffix}_{pastis_id}_idoe_{id_oe}_{i}.pt"
+                ),
             )
             print(f"Save tensor_{suffix}_idoe_{id_oe}_{i}.pt")
         return f"tensor_{suffix}_idoe_{id_oe}_{i}.pt"
     else:
         print(f"Unable to save tensor_{suffix}_{id_oe}.pt ")
         return ""
-    
+
 
 @hydra.main(config_path="../config/", config_name="convert2tensor.yaml")
 def main(config):
     assert Path(config.raster_dir).exists()
     gdf = gpd.read_file(config.geojson_file)
-    l_saved=[]
+    l_saved = []
     for id_oe, line in gdf.iterrows():
-        l_saved+= [for_loop(id_oe,line,config,gdf)] #[dask.delayed(for_loop)(id_oe,line,config,gdf)]
-    #dask.compute(*l_saved)
+        l_saved += [
+            for_loop(id_oe, line, config, gdf)
+        ]  # [dask.delayed(for_loop)(id_oe,line,config,gdf)]
+    # dask.compute(*l_saved)
     print(l_saved)
+
+
 if __name__ == "__main__":
     main()

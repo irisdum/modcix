@@ -16,6 +16,8 @@ def rasterize(config: DictConfig):
     bbox_gdf = gpd.read_file(config.bbox_geojson)
     crs = bbox_gdf.estimate_utm_crs()
     bbox_gdf = bbox_gdf.to_crs(crs)
+    print(gdf["oso_2019"].unique())
+    print(gdf["oso_2020"].unique())
     # out=bbox_gdf['geometry'].to_list()
     # print(out)
     # new_gdf=gdf.apply(lambda x: convert_polygon_bbox(x.geometry,1280),axis=1)
@@ -34,10 +36,12 @@ def rasterize(config: DictConfig):
             if path_s2.exists():
                 try:
                     ds = xarray.open_dataset(path_s2, engine="netcdf4")
-                    out, transform = create_mc_raster(gpdf, ds=ds, bbox=bbox,opt="cd")
+                    out, transform = create_mc_raster(
+                        gpdf, ds=ds, bbox=bbox, opt="cd"
+                    )
                     geom = shapely.geometry.box(*ds.rio.bounds())
                     assert geom.intersects(bbox), f"Wrong match {bbox} {idx}"
-                    
+
                     if out is not None:
                         with rasterio.open(
                             Path(config.output_dir).joinpath(
@@ -59,7 +63,7 @@ def rasterize(config: DictConfig):
                 except RuntimeError:
                     print(f"Unable to open {path_s2}")
             else:
-                print(f"No path found {path_s2.exist()}")
+                print(f"No path found {path_s2}")
         else:
             print(f"No geometry for {idx}")
         i += 1

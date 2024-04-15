@@ -1,5 +1,6 @@
-from pathlib import Path
 import logging
+from pathlib import Path
+
 import geopandas as gpd
 import hydra
 import rasterio
@@ -8,7 +9,9 @@ import xarray
 from omegaconf import DictConfig
 
 from modcx.utils import create_mc_raster, find_allgeom_in_bbox
-my_logger=logging.getLogger(__name__)
+
+my_logger = logging.getLogger(__name__)
+
 
 @hydra.main(config_path="../config/", config_name="rasterize.yaml")
 def rasterize(config: DictConfig):
@@ -25,12 +28,12 @@ def rasterize(config: DictConfig):
     i = 0
     for idx, line in bbox_gdf.iterrows():
         my_logger.debug(f"i {i} idx {idx}")
-        #print(line.to_dict().keys())
+        # print(line.to_dict().keys())
         bbox = line["geometry"]
         gpdf = find_allgeom_in_bbox(bbox, gdf)
         if len(gpdf) is not None:
             path_s2 = Path(config.path_s2).joinpath(f"openEO_{idx}_clip.nc")
-            #print(path_s2)
+            # print(path_s2)
             if path_s2.exists():
                 try:
                     ds = xarray.open_dataset(path_s2, engine="netcdf4")
