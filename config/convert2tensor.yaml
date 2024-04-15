@@ -11,3 +11,4 @@ out_path: ${path_dir}/PASTIS_PT_MASK/${s2_tile}
 
 load_s1: false
 load_s2: true
+monthly: false
