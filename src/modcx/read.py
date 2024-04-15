@@ -113,9 +113,26 @@ def open_netcdf_pastis(
             time = torch.Tensor(
                 [compute_delta(t, REF_DATE) for t in dataset["t"].values])
             tuple_sits = spatial_split_sits(sits, crop_size=split_value)
-
+            if mask_sits.mask_cld is not None:
+                tuple_cld_mask = spatial_split_sits(
+                    mask_sits.mask_cld, crop_size=split_value
+                )
+            else:
+                tuple_cld_mask = [None] * len(tuple_sits)
+            if mask_sits.mask_slc is not None:
+                tuple_slc_mask = spatial_split_sits(
+                    mask_sits.mask_slc, crop_size=split_value
+                )
+            else:
+                tuple_slc_mask = [None] * len(tuple_sits)
             return [
-                OneMod(sits=tuple_sits[i], doy=time, mask=mask_sits)
+                OneMod(
+                    sits=tuple_sits[i],
+                    doy=time,
+                    mask=MaskMod(
+                        mask_cld=tuple_cld_mask[i], mask_slc=tuple_slc_mask[i]
+                    ),
+                )
                 for i in range(len(tuple_sits))
             ]
     except (rasterio.errors.RasterioIOError, ValueError) as err:
