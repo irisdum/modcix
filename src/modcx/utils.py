@@ -13,9 +13,8 @@ REF_DATE = np.datetime64("2014-03-03", "D")
 FEATURES_CD = ["oso_2019", "oso_2020", "change"]
 
 
-def convert_polygon_bbox(
-    geom: shapely.geometry.polygon.Polygon, size: int = 1280
-) -> shapely.geometry.polygon.Polygon:
+def convert_polygon_bbox(geom: shapely.geometry.polygon.Polygon,
+                         size: int = 1280) -> shapely.geometry.polygon.Polygon:
     centro = geom.centroid
     half_length = size / 2
     xmin, ymin = centro.x - half_length, centro.y - half_length
@@ -28,8 +27,7 @@ def convert_polygon_bbox(
 
 def convert_str_encoded_date(date_str: str, reference_date=None) -> int:
     int_date = np.datetime64(
-        f"{date_str[0:4]}-{date_str[4:6]}-{date_str[6:8]}"
-    )
+        f"{date_str[0:4]}-{date_str[4:6]}-{date_str[6:8]}")
     if reference_date is None:
         reference_date = REF_DATE
     duration: np.timedelta64 = int_date - reference_date
@@ -52,6 +50,7 @@ def collect_features_mow(line) -> list:
 
 
 def collect_features_cd(line) -> list:
+
     features = [int(line[feat]) for feat in FEATURES_CD]
     assert set(features).issubset([0, 1] + [i for i in range(5, 14)])
     return features
@@ -63,8 +62,7 @@ def remove_intersected_bbox(gpdf: geopandas.GeoDataFrame) -> list:
     for current_geom in gpdf:
         # current_geom=line['geometries']
         intersecting = any(
-            current_geom.intersects(geom) for geom in non_intersect_geom
-        )
+            current_geom.intersects(geom) for geom in non_intersect_geom)
         if not intersecting:
             non_intersect_geom += [current_geom]
         else:
@@ -73,11 +71,9 @@ def remove_intersected_bbox(gpdf: geopandas.GeoDataFrame) -> list:
 
 
 def find_allgeom_in_bbox(
-    bbox: Polygon, gpdf: geopandas.GeoDataFrame
-) -> geopandas.GeoDataFrame:
+        bbox: Polygon, gpdf: geopandas.GeoDataFrame) -> geopandas.GeoDataFrame:
     gpdf["intersects"] = gpdf.apply(
-        lambda x: shapely.intersects(x.geometry, bbox), axis=1
-    )
+        lambda x: shapely.intersects(x.geometry, bbox), axis=1)
     return gpdf[gpdf["intersects"] == True]  # noqa
 
 
@@ -95,9 +91,8 @@ def create_mc_raster(
     # print(ds.crs)
     transform = ds.rio.transform()
     res_x, res_y = ds.rio.resolution()
-    raster_array = np.zeros(
-        (n_channels, ds.rio.shape[0], ds.rio.shape[1]), dtype="uint16"
-    )
+    raster_array = np.zeros((n_channels, ds.rio.shape[0], ds.rio.shape[1]),
+                            dtype="uint16")
     # print(raster_array.shape)
     # print(f"bounds {ds.rio.bounds()}")
     # minx, miny, maxx, maxy = bbox.bounds
@@ -119,13 +114,12 @@ def create_mc_raster(
             transform=transform,
             invert=True,
         )
-        # print(np.unique(mask))
+
         for idx, feat in enumerate(feats):
             # print(feat)
             mask[raster_array[idx, ...] > 0] = False
-            raster_array[idx, ...] = (
-                raster_array[idx, ...] + mask.astype("uint16") * feat
-            )
+            raster_array[idx, ...] = (raster_array[idx, ...] +
+                                      mask.astype("uint16") * feat)
             # print(np.unique(raster_array))
     if np.sum(raster_array) == 0:
         print(f"bounds {ds.rio.bounds()} {bbox.bounds}")
@@ -134,9 +128,20 @@ def create_mc_raster(
 
 
 def spatial_split_sits(sits, crop_size=64):
-    return (
-        sits[..., :crop_size, :crop_size],
-        sits[..., crop_size:, :crop_size],
-        sits[..., crop_size:, crop_size:],
-        sits[..., :crop_size, crop_size:],
-    )
+
+    if len(sits.shape) > 2:
+        return (
+            sits[..., :crop_size, :crop_size],
+            sits[..., crop_size:, :crop_size],
+            sits[..., crop_size:, crop_size:],
+            sits[..., :crop_size, crop_size:],
+        )
+    elif len(sits.shape) == 2:
+        return (
+            sits[:crop_size, :crop_size],
+            sits[crop_size:, :crop_size],
+            sits[crop_size:, crop_size:],
+            sits[:crop_size, crop_size:],
+        )
+    else:
+        assert False, f"Unable to split tensor of shape {sits.shape}"
