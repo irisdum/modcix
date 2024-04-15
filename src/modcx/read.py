@@ -5,7 +5,7 @@ from typing import Literal
 import rasterio
 import torch
 from einops import repeat
-from openeo_mmdc.dataset.dataclass import ItemTensorMMDC, OneMod
+from openeo_mmdc.dataset.dataclass import ItemTensorMMDC, MaskMod, OneMod
 from pastis_eo.constant import REF_DATE, S1_BANDS, S2_BANDS
 from pastis_eo.time import compute_delta
 from pyproj import Transformer
@@ -87,18 +87,28 @@ def open_netcdf_pastis(
                 dataset = dataset.sel(
                     t=dataset.where(dataset["SCL"] != 0, drop=True)["t"]
                 )  # remove no data
+                cld_mask = torch.Tensor(dataset[["CLM"]].to_array().values)
+                mask_sits = MaskMod(
+                    mask_cld=cld_mask.to(torch.int16),
+                    mask_nan=None,
+                    mask_slc=torch.Tensor(
+                        dataset[["SCL"]].to_array().values
+                    ).to(torch.int16),
+                )
                 dataset = dataset[load_variable]
                 sits = torch.Tensor(dataset.astype("int16").to_array().values)
             else:
                 dataset = dataset[load_variable]
                 sits = torch.Tensor(dataset.to_array().values)
+                mask_sits = MaskMod(None, None, None)
             assert sits.shape[-1] % split_value == 0
             time = torch.Tensor(
                 [compute_delta(t, REF_DATE) for t in dataset["t"].values]
             )
             tuple_sits = spatial_split_sits(sits, crop_size=split_value)
+
             return [
-                OneMod(sits=tuple_sits[i], doy=time)
+                OneMod(sits=tuple_sits[i], doy=time, mask=mask_sits)
                 for i in range(len(tuple_sits))
             ]
     except (rasterio.errors.RasterioIOError, ValueError) as err:
