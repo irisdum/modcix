@@ -7,8 +7,8 @@ s2_dir_y1: ${path_dir}/${s2_tile}/2019/Sentinel2_clean_2019
 s2_dir_y2: ${path_dir}/${s2_tile}/2020/Sentinel2_clean_2020
 s1_dir_y2: ${path_dir}/${s2_tile}/2020/Sentinel1_ASCENDING_clean_2020
 s1_dir_y1: ${path_dir}/${s2_tile}/2019/Sentinel1_ASCENDING_clean_2019
-out_path: ${path_dir}/PASTIS_PT_MASK/${s2_tile}
+out_path: ${path_dir}/PASTIS_PT_MASK_S1S2/${s2_tile}
 
-load_s1: false
+load_s1: true
 load_s2: true
 monthly: false
