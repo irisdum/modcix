@@ -1,4 +1,6 @@
-This code contains script to rasterize shapefile onto openeo S2 dat.
+Code used to create the CropRot labeled dataset [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.13880014.svg)](https://doi.org/10.5281/zenodo.13880014)
+
+This code contains script to rasterize shapefile onto openeo S2 data.
 In particular this code provide:
 - a script to rasterize polygons given S2 satellite Image Time Series.
 - a pipeline to extract the crop sequential label and rasterize them
