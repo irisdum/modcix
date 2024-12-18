@@ -1,6 +1,7 @@
-Code used to create the CropRot labeled dataset [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.13880014.svg)](https://doi.org/10.5281/zenodo.13880014)
+Repository which contains code for generating dataset from vector data. In particular, this code
+has been used to create the CropRot labeled dataset [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.13880014.svg)](https://doi.org/10.5281/zenodo.13880014)
 
-This code contains script to rasterize shapefile onto openeo S2 data.
+This code contains script to rasterize shapefile onto openeo S2 data (netcdf format).
 In particular this code provide:
 - a script to rasterize polygons given S2 satellite Image Time Series.
 - a pipeline to extract the crop sequential label and rasterize them
@@ -15,3 +16,6 @@ You can use it get the ID of the label you want. The label used in their vector 
 `Nom de la séquence` column. Be careful a same class can have various` Nom de la Séquence` code
    b. Modify the notebooks to your need.
 3. Rasterize with `rasterize_cd.py`
+
+# Open CroRot data
+CropRot data are available at: [https://zenodo.org/records/13880014](https://zenodo.org/records/13880014)

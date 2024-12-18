@@ -1,3 +1,6 @@
+"""
+Main script which create raster data (labels for 2019,2020 and change labels) given geojson
+"""
 from pathlib import Path
 
 import geopandas as gpd
