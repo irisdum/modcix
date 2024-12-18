@@ -6,6 +6,10 @@ In particular this code provide:
 - a script to rasterize polygons given S2 satellite Image Time Series.
 - a pipeline to extract the crop sequential label and rasterize them
 
+# Open CroRot data
+CropRot data are available at: [https://zenodo.org/records/13880014](https://zenodo.org/records/13880014)
+To understand how CropRot data are stored, refer to this notebook: `./notebook/open_Croprot.ipynb`
+
 # Creation of crop change detection dataset
 The labels used are the one provided in RPG Explorer: [https://entrepot.recherche.data.gouv.fr/dataset.xhtml?persistentId=doi:10.57745/NPP6YM](https://entrepot.recherche.data.gouv.fr/dataset.xhtml?persistentId=doi:10.57745/NPP6YM)
 The notebook Change_Detection_PASTIS is used to create the a vector file with the wanted labels on specific ROIs
@@ -16,6 +20,3 @@ You can use it get the ID of the label you want. The label used in their vector 
 `Nom de la séquence` column. Be careful a same class can have various` Nom de la Séquence` code
    b. Modify the notebooks to your need.
 3. Rasterize with `rasterize_cd.py`
-
-# Open CroRot data
-CropRot data are available at: [https://zenodo.org/records/13880014](https://zenodo.org/records/13880014)
